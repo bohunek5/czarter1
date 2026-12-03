@@ -1,0 +1,7 @@
+# Czarter1 — podgląd dla Radka
+
+Ustalenie Karola 3.12.2026: bieżące poprawki dotyczą wersji roboczej do oceny Radka na GitHub Pages, nie uruchomienia produkcji. Brak docelowych panoram, dokumentów, parametrów lub konfiguracji płatności nie blokuje przygotowania i publikacji podglądu. Przykładowe dane i symulacje muszą pozostać oznaczone; nie wykonuj prawdziwych płatności ani wysyłek z demonstratora.
+
+Źródłem strony jest `../czartergizycko-radek/`. Eksportuj jego rzeczywiste widoki PHP narzędziem `tools/export/build.py`, aby podgląd i wtyczka zachowywały te same treści. Starszy `../czarter-stillo31-masterpiece/build_masterpiece.py` powiela dawne treści i nie jest bieżącym generatorem.
+
+GitHub Pages publikuje zaszyfrowany katalog `docs/`. Zachowaj istniejący login i hasło, podawaj hasło wyłącznie przez stdin/getpass, nigdy w plikach. Wtyczkę w `wordpress/` również przekazuj w szyfrowanym archiwum. Lokalne pliki źródłowe, korespondencja i QA pozostają w ignorowanym `.work/`.

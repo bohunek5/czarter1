@@ -13,7 +13,7 @@ from bs4 import BeautifulSoup
 
 
 SHIM = Path(__file__).with_name('render.php')
-STATIC_TYPES = {'.txt', '.woff2', '.webp', '.png', '.css', '.js'}
+STATIC_TYPES = {'.txt', '.woff2', '.webp', '.png', '.jpg', '.jpeg', '.svg', '.pdf', '.css', '.js', '.json'}
 SOURCE_DIRS = ['front/assets', 'front', 'site', 'booking', 'tour']
 LOCAL_ORIGIN = 'https://preview.invalid/'
 CLOCK = "new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Warsaw',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())"
@@ -61,19 +61,41 @@ def prepare_forms(doc, base, english):
         config = json.loads(booking['data-mhb'])
         if config['open'] or config['inventory']:
             raise ValueError('The preview must render the offline calendar.')
-        public_config = {k: config[k] for k in ['lang', 'min', 'today', 'open', 'inventory']}
+        public_config = {k: config[k] for k in ['lang', 'min', 'today', 'equipmentMin'] if k in config}
+        public_config.update({'open': True, 'inventory': True, 'demo': True,
+                              'availability': base + '__demo/availability',
+                              'checkout': base + '__demo/checkout', 'inquiry': base + '__demo/inquiry',
+                              'demoFundingLogo': base + 'front/assets/fundusze.png'})
         booking['data-mhb'] = json.dumps(public_config, separators=(',', ':'))
         note = doc.new_tag('p', attrs={'class': 'preview-note'})
-        note.string = ('Preview calendar. You can try dates and equipment without making a booking.' if english
-                       else 'Kalendarz pokazowy. Możesz wybrać termin i sprzęt. Rezerwacje i płatności są wyłączone.')
+        note.string = ('Preview · sample availability, quantities and prices. Try a booking; no reservation, payment or email is sent.' if english
+                       else 'Podgląd · przykładowa dostępność, liczby sztuk i ceny. Możesz przejść rezerwację — bez zapisu, płatności i wysyłania e-maili.')
         booking.select_one('.mhb-heading').insert_after(note)
-        booking.select_one('.mhb-note').string = ('Equipment quantities are for this preview only.' if english
-                                                  else 'Liczby sztuk służą do przetestowania formularza.')
-        disable_controls(booking.select('.mhb-person input, .mhb-submit'))
+        old_note = booking.select_one('.mhb-note')
+        output = doc.new_tag('output', attrs={'class': 'mhb-total', 'data-total': '', 'aria-live': 'polite'})
+        old_note.replace_with(output)
+        legend = booking.select_one('.mhb-legend')
+        legend.clear()
+        for css, pl, en in [('free', 'Dostępny', 'Available'), ('full', 'Zajęty', 'Booked'), ('ask', 'Na zapytanie', 'On request'), ('picked', 'Twój zakres', 'Your dates')]:
+            span = doc.new_tag('span')
+            span.append(doc.new_tag('i', attrs={'class': 'mhb-mark mark-' + css}))
+            span.append(en if english else pl)
+            legend.append(span)
+        step = doc.new_tag('li', attrs={'data-progress': '3'})
+        badge = doc.new_tag('b'); badge.string = '3'; step.append(badge)
+        step.append('Preview confirmation' if english else 'Podgląd potwierdzenia')
+        booking.select_one('.mhb-progress').append(step)
         submit = booking.select_one('.mhb-submit')
-        submit['type'] = 'button'
-        submit.string = 'Sending disabled in preview' if english else 'Wysyłka wyłączona w podglądzie'
+        submit.string = 'Preview confirmation' if english else 'Zobacz podgląd potwierdzenia'
         booking.select_one('[data-form]')['method'] = 'dialog'
+        for name, value in [('name', 'Demo guest' if english else 'Gość testowy'), ('email', 'gosc@example.test'), ('email_confirm', 'gosc@example.test')]:
+            booking.select_one('[name="' + name + '"]')['value'] = value
+        checkbox = booking.select_one('[name=reply]')
+        checkbox['checked'] = ''
+        checkbox.find_next_sibling('span').string = ('I am testing the preview; no message will be sent.' if english else 'Testuję podgląd — żadna wiadomość nie zostanie wysłana.')
+        adapter = doc.new_tag('script', attrs={'src': base + 'booking/preview-booking.js'})
+        booking_script = next(s for s in doc.select('script[src]') if '/booking/booking.js' in s['src'])
+        booking_script.insert_before(adapter)
 
     if reviews := doc.select_one('.mhg-review-form'):
         reviews['method'] = 'dialog'
@@ -116,20 +138,15 @@ def remove_js_block(script, start, end, replacement=''):
 def offline_assets(build_dir):
     booking_file = build_dir / 'booking/booking.js'
     script = booking_file.read_text(encoding='utf-8')
-    blocks = [
-        ('  async function call(', '  function init(', ''),
-        ('    async function inventory(', '    function summary()', ''),
-        ('      try{\n        const values=await inventory', '    function goMonth(', '    }\n'),
-        ('      if (cfg.inventory) {\n        if (!known(from))', '      start.value = from;', ''),
-        ('      if(!cfg.inventory)return null;', '    function changeQty()', '      return null;\n    }\n'),
-        ("    form.addEventListener('submit',async", '    displayMonth();',
-         "    form.addEventListener('submit', event => event.preventDefault());\n")
-    ]
+    blocks = [('  async function call(', '  function init(',
+               '  async function call(url, options) { return window.mhbPreviewCall(url, options); }\n')]
     for start, end, replacement in blocks:
         script = remove_js_block(script, start, end, replacement)
     clock = f'    const currentDate = {CLOCK};\n    cfg.today = currentDate;\n    cfg.min = currentDate;\n'
     script = script.replace('    const en = cfg.lang', clock + '    const en = cfg.lang', 1)
+    script = script.replace('if(!sent)submit.textContent=', 'if(!sent && !submit.disabled)submit.textContent=')
     booking_file.write_text(script, encoding='utf-8')
+    shutil.copyfile(Path(__file__).with_name('preview-booking.js'), build_dir / 'booking/preview-booking.js')
     dock = build_dir / 'front/booking-dock.js'
     dock.write_text(dock.read_text(encoding='utf-8').replace('  const english =', f'  start.min = {CLOCK};\n  const english =', 1), encoding='utf-8')
     with (build_dir / 'booking/booking.css').open('a', encoding='utf-8') as css:
