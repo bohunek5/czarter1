@@ -15,6 +15,7 @@ main {
   background:#103c3d;color:#fff5ce;
 }
 .brand {position:relative;margin:0;font:normal clamp(2rem,4.5vw,3.8rem)/1.05 Georgia,serif;letter-spacing:-.05em}
+.brand img {display:block;width:104px;height:auto}
 .horizon {position:absolute;inset:0;overflow:hidden;z-index:-1}
 .horizon::before {
   content:"";position:absolute;top:17%;right:16%;width:35%;aspect-ratio:1;border-radius:50%;background:#f5c654;
@@ -48,6 +49,7 @@ button:disabled {opacity:.7;cursor:wait}
   main {grid-template-columns:1fr;width:min(100%,28rem)}
   .cover {min-height:7.5rem;padding:1.2rem 1.5rem}
   .brand {font-size:1.85rem}
+  .brand img {width:64px}
   .horizon {left:40%}
   .horizon::before {top:8%;width:29%}
   .horizon::after {top:58%}
