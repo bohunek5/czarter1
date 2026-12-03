@@ -44,7 +44,8 @@ def main():
     out = dst/'_gate'
     blobs = out/'data'
     blobs.mkdir(parents=True)
-    gate = (TEMPLATES/'gate.html').read_text().replace('__BASE__',args.base)
+    logo = 'data:image/png;base64,' + base64.b64encode((src/'front/assets/radlight-original.png').read_bytes()).decode()
+    gate = (TEMPLATES/'gate.html').read_text().replace('__BASE__',args.base).replace('__LOGO__',logo)
     (out/'locked.html').write_text(gate)
     (dst/'404.html').write_text(gate)
     (dst/'.nojekyll').touch()
