@@ -1,6 +1,6 @@
 'use strict';
 const scope = new URL(self.registration.scope);
-const vaultIndex = new URL('_gate/index-c5b3434de4270e4b8402717c9b802c3a8498302a35541e2e933adc48195b4831.bin', scope);
+const vaultIndex = new URL('_gate/index-9e6e0abb81d1b7916cdc3825faca61f0066c89952a6da82b7ed91e5da4791281.bin', scope);
 const encoder = new TextEncoder();
 let unlocked = null;
 let epoch = 0;
